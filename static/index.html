@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍔 QuickBite – Food Delivery</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- defer: DOM is fully parsed before app.js runs, so inline onclicks always resolve -->
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────── -->
+<nav id="navbar">
+  <div class="brand">🍔 QuickBite</div>
+  <div class="nav-right" id="nav-right"></div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     AUTH PAGE
+══════════════════════════════════════════════════════════ -->
+<div id="auth-page" class="active">
+  <div class="auth-card">
+    <h2>Welcome to QuickBite 🍕</h2>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-signin"   onclick="switchAuthTab('signin')">Sign In</div>
+      <div class="auth-tab"        id="tab-register" onclick="switchAuthTab('register')">Register</div>
+    </div>
+
+    <!-- Sign-in form -->
+    <form id="signin-form" onsubmit="doSignIn(event)">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="si-email" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="si-password" placeholder="••••••" required />
+      </div>
+      <button type="submit" class="auth-submit">Sign In</button>
+      <div class="msg" id="si-msg"></div>
+    </form>
+
+    <!-- Register form -->
+    <form id="register-form" style="display:none" onsubmit="doRegister(event)">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Aman Raj" required minlength="2" />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="min 6 characters" required minlength="6" />
+      </div>
+      <div class="form-group">
+        <label>Account Type</label>
+        <select id="reg-role">
+          <option value="user">Regular User</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <button type="submit" class="auth-submit">Create Account</button>
+      <div class="msg" id="reg-msg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     USER DASHBOARD
+══════════════════════════════════════════════════════════ -->
+<div id="user-page" class="page">
+  <div class="dash-tabs">
+    <div class="dash-tab active" onclick="showUserTab('restaurants')">🍽 Restaurants</div>
+    <div class="dash-tab"        onclick="showUserTab('my-orders')">📦 My Orders</div>
+  </div>
+
+  <!-- Restaurants tab -->
+  <div id="user-restaurants" class="dash-section active">
+    <div class="section-header"><h2>Nearby Restaurants</h2></div>
+    <div class="search-bar">
+      <input type="text" id="s-query"   placeholder="Search name or cuisine…" oninput="debounceSearch()" />
+      <input type="text" id="s-city"    placeholder="City…"    oninput="debounceSearch()" />
+      <input type="text" id="s-cuisine" placeholder="Cuisine…" oninput="debounceSearch()" />
+      <label class="open-chk">
+        <input type="checkbox" id="s-open" checked onchange="debounceSearch()" /> Open only
+      </label>
+    </div>
+    <div id="restaurants-grid" class="card-grid"></div>
+  </div>
+
+  <!-- My Orders tab -->
+  <div id="user-my-orders" class="dash-section">
+    <div class="section-header">
+      <h2>My Orders</h2>
+      <button class="btn btn-orange btn-sm" onclick="loadMyOrders()">↻ Refresh</button>
+    </div>
+    <div id="orders-list" style="margin-top:16px;"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ADMIN DASHBOARD
+══════════════════════════════════════════════════════════ -->
+<div id="admin-page" class="page">
+  <div class="dash-tabs">
+    <div class="dash-tab active" onclick="showAdminTab('restaurants')">🏪 Restaurants</div>
+    <div class="dash-tab"        onclick="showAdminTab('menu')">🍜 Menu Items</div>
+  </div>
+
+  <!-- Restaurants tab -->
+  <div id="admin-restaurants" class="dash-section active">
+    <div class="section-header">
+      <h2>Manage Restaurants</h2>
+      <button class="btn btn-orange" onclick="openRestaurantModal()">+ Add Restaurant</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Cuisine</th><th>City</th><th>Rating</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="admin-rest-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Menu Items tab -->
+  <div id="admin-menu" class="dash-section">
+    <div class="section-header">
+      <h2>Manage Menu Items</h2>
+      <button class="btn btn-orange" onclick="openMenuItemModal()">+ Add Item</button>
+    </div>
+    <div class="form-group" style="margin-top:16px; max-width:320px;">
+      <label>Filter by restaurant</label>
+      <select id="admin-menu-filter" onchange="loadAdminMenu()">
+        <option value="">— All Restaurants —</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Restaurant</th><th>Price</th><th>Available</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="admin-menu-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL – Restaurant menu + place order (user)
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="menu-modal-overlay" onclick="closeMenuModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMenuModalDirect()">✕</button>
+    <h3 id="menu-modal-title">Menu</h3>
+    <div id="menu-modal-body"></div>
+    <div id="order-address-wrap" style="margin-top:16px;">
+      <div class="form-group">
+        <label>Delivery Address</label>
+        <textarea id="order-address" placeholder="Enter your full delivery address"></textarea>
+      </div>
+      <button class="btn btn-orange" style="width:100%;padding:12px;font-size:1rem;" onclick="placeOrder()">
+        Place Order
+      </button>
+      <div class="msg" id="order-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL – Admin: Add / Edit Restaurant
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="rest-modal-overlay" onclick="closeRestModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeRestModalDirect()">✕</button>
+    <h3 id="rest-modal-title">Add Restaurant</h3>
+    <form onsubmit="saveRestaurant(event)">
+      <input type="hidden" id="rest-id" />
+      <div class="form-group"><label>Name</label>
+        <input id="rest-name" placeholder="Spice Garden" required />
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Cuisine</label>
+          <input id="rest-cuisine" placeholder="Indian" required />
+        </div>
+        <div class="form-group"><label>City</label>
+          <input id="rest-city" placeholder="Mumbai" required />
+        </div>
+      </div>
+      <div class="form-group"><label>Address</label>
+        <textarea id="rest-address" placeholder="123 MG Road, Mumbai" required></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Latitude (opt.)</label>
+          <input type="number" id="rest-lat" step="any" placeholder="19.0760" />
+        </div>
+        <div class="form-group"><label>Longitude (opt.)</label>
+          <input type="number" id="rest-lng" step="any" placeholder="72.8777" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Rating (0–5)</label>
+          <input type="number" id="rest-rating" step="0.1" min="0" max="5" value="0" />
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:4px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="rest-open" checked /> Currently Open
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-orange" style="width:100%;padding:11px;font-size:.95rem;margin-top:4px;">
+        Save Restaurant
+      </button>
+      <div class="msg" id="rest-msg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL – Admin: Add Menu Item
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="mi-modal-overlay" onclick="closeMiModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMiModalDirect()">✕</button>
+    <h3>Add Menu Item</h3>
+    <form onsubmit="saveMenuItem(event)">
+      <div class="form-group"><label>Restaurant</label>
+        <select id="mi-restaurant" required></select>
+      </div>
+      <div class="form-group"><label>Item Name</label>
+        <input id="mi-name" placeholder="Butter Chicken" required />
+      </div>
+      <div class="form-group"><label>Description (opt.)</label>
+        <textarea id="mi-desc" placeholder="Rich & creamy tomato gravy…"></textarea>
+      </div>
+      <div class="form-group"><label>Price (₹)</label>
+        <input type="number" id="mi-price" step="0.01" min="1" placeholder="199" required />
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="mi-avail" checked /> Available now
+        </label>
+      </div>
+      <button type="submit" class="btn btn-orange" style="width:100%;padding:11px;font-size:.95rem;margin-top:4px;">
+        Save Item
+      </button>
+      <div class="msg" id="mi-msg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Cart bar ────────────────────────────────────────────── -->
+<div class="cart-bar" id="cart-bar">
+  <div class="cart-info" id="cart-info"></div>
+  <button class="cart-btn" onclick="openCartRestaurant()">View Cart & Order →</button>
+</div>
+
+<!-- ── Toast ───────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+</body>
+</html>
